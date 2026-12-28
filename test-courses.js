@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const T=require('./public/tracks');
+for(const t of T.tracks){for(let z=-20;z<t.length+20;z+=5){assert(Number.isFinite(T.center(t,z)));assert(T.roadWidth(t,z)>24);assert(Math.abs(T.center(t,z)-T.center(t,z+t.length))<1e-8)}assert(T.pickups(t).length>0)}
+assert(T.tracks[0].width!==T.tracks[1].width&&T.tracks[1].width!==T.tracks[2].width);assert(T.onShortcut(T.tracks[1],950,1.12));assert(!T.onShortcut(T.tracks[1],950,-1.12));assert(!T.onShortcut(T.tracks[0],950,1.12));assert(T.tracks[2].pace>T.tracks[0].pace);assert(T.pickups(T.tracks[1]).filter(p=>p.kind==='ramp').length>T.pickups(T.tracks[0]).filter(p=>p.kind==='ramp').length);
+const html=fs.readFileSync('public/index.html','utf8'),js=fs.readFileSync('public/game.js','utf8'),noop=()=>{},gr={addColorStop:noop};
+let draws=0;const checked=(...args)=>{for(const a of args)if(typeof a==='number')assert(Number.isFinite(a));draws++};
+const canvas=new Proxy({createLinearGradient:()=>gr,measureText:s=>({width:s.length*6})},{get:(o,k)=>o[k]||checked,set:(o,k,v)=>(o[k]=v,true)});
+class E{constructor(tag='div'){this.tagName=tag.toUpperCase();this.value='';this.type='';this.checked=false;this.style={};this.children=[];this.classList={toggle:noop}}append(...v){this.children.push(...v)}replaceChildren(...v){this.children=v}getContext(){return canvas}addEventListener(){}blur(){}}
+const ids={};for(const m of html.matchAll(/<([a-z]+)[^>]*\bid="([^"]+)"[^>]*>/gi)){let e=ids[m[2]]=new E(m[1]);e.type=m[0].match(/type="([^"]+)"/)?.[1]||'';e.value=m[0].match(/value="([^"]+)"/)?.[1]||'';e.checked=m[0].includes('checked')}
+let cb,pad=null;const mock={document:{getElementById:i=>ids[i],createElement:t=>new E(t),querySelectorAll:()=>[],activeElement:new E(),addEventListener:noop,hidden:false},window:{addEventListener:noop},navigator:{getGamepads:()=>pad?[pad]:[]},performance:{now:()=>1},requestAnimationFrame:f=>cb=f,Option:class{},localStorage:{getItem:()=>null,setItem:noop},sessionStorage:{getItem:()=>null,setItem:noop,removeItem:noop},setInterval:noop,fetch:()=>Promise.reject(Error('offline mock')),Tracks:T,console};
+vm.createContext(mock);vm.runInContext(js,mock);cb(20);assert.equal(vm.runInContext('command.paused',mock),true);
+pad={id:'XAC',index:0,connected:true,axes:[.7,0,0,0],buttons:[{pressed:true}]};cb(40);assert(vm.runInContext('raw',mock)>.5);assert(vm.runInContext('filtered',mock)>0);assert.equal(vm.runInContext('command.paused',mock),false);
+let frameTime=60;
+for(const t of T.tracks){for(let z=0;z<t.length;z+=125){mock.testState={me:'h1',host:'h1',phase:'racing',track:t.id,laps:1,bots:1,pace:1,skill:'easy',raceId:frameTime,humans:[{id:'h1',name:'Brad',connected:true}],racers:[{id:'h1',name:'Brad',color:'#ffab31',x:0,z,speed:80,steer:0,finish:null},{id:'bot0',name:'CPU',color:'#abd',x:.3,z:z+40,speed:80,steer:0,finish:null}]};vm.runInContext('ingest(testState)',mock);cb(frameTime);frameTime+=16;assert.equal(ids.position.textContent,'2/2');assert.equal(ids.raceHUD.hidden,false)}}
+assert(draws>10000);console.log('PASS: distinct circuit geometry, variation, shortcuts, simulated adaptive inputs, all three course rendering paths, and live HUD.');

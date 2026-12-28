@@ -1,6 +1,6 @@
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const {tracks,mod,curve,pickups}=require('./public/tracks');
+const {tracks,mod,curve,pickups,onShortcut,shortcuts}=require('./public/tracks');
 const colors=['#ffad32','#70baff','#ff6d76','#83e2a9','#c5a3ff','#ffe66d','#fd99dc','#e7f4ff'],bots=['Pelican Pete','Captain Coral','Mango Max','Reef Rider','Tiki Tess','Marina Moe','Sunset Sam'];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),num=(v,d)=>Number.isFinite(Number(v))?Number(v):d;
 const game={phase:'lobby',track:'islamorada',laps:2,bots:3,skill:'normal',pace:1,racers:[],host:null,countdown:0,elapsed:0,raceId:0,finishDeadline:null};
@@ -19,13 +19,13 @@ function useItem(r){if(!r.item)return;let item=r.item;r.item=null;r.used++;if(it
 function tick(dt){const now=Date.now();for(const [id,p] of humans){if(now-p.last>90000&&game.phase==='lobby')humans.delete(id)}hostCheck();if(game.phase==='lobby')return;if(!activeHumans().length&&[...humans.values()].every(p=>now-p.last>30000)){lobby();return}
  if(game.phase==='countdown'){game.countdown-=dt;if(game.countdown<=0){game.countdown=0;game.phase='racing'}return}if(game.phase!=='racing')return;game.elapsed+=dt;
  const t=track(),total=t.length*game.laps;
- for(const r of game.racers){if(r.finish!==null)continue;const p=humans.get(r.id);let input=p&&connected(p)?p.input:cleanInput({paused:true});if(r.bot){const difficulty=game.skill==='easy'?.77:game.skill==='hard'?1.03:.92;const lane=r.botLane+Math.sin(r.z/420+r.botSeed*2)*.23;input={steer:clamp((lane-r.x)*1.7,-1,1),throttle:difficulty,assist:.35,item:r.item!==null&&(r.botSeed+Math.floor(game.elapsed))%3===0,paused:false}}
+ for(const r of game.racers){if(r.finish!==null)continue;const p=humans.get(r.id);let input=p&&connected(p)?p.input:cleanInput({paused:true});if(r.bot){const difficulty=game.skill==='easy'?.77:game.skill==='hard'?1.03:.92;const route=shortcuts(t,r.z);const lane=game.skill==='hard'&&route?route.side*1.12:r.botLane+Math.sin(r.z/420+r.botSeed*2)*.23;input={steer:clamp((lane-r.x)*1.7+clamp(curve(t,r.z)*145,-.4,.4),-1,1),throttle:difficulty,assist:.35,item:r.item!==null&&(r.botSeed+Math.floor(game.elapsed))%3===0,paused:false}}
  const old=r.z;let itemPressed=!!input.item;if(itemPressed&&!r.lastItem)useItem(r);r.lastItem=itemPressed;
  r.boost=Math.max(0,r.boost-dt);r.slow=Math.max(0,r.slow-dt);r.shield=Math.max(0,r.shield-dt);r.jump=Math.max(0,r.jump-dt);r.noticeTime=Math.max(0,r.noticeTime-dt);
- let throttle=input.paused?0:input.throttle,scale=game.pace,off=Math.abs(r.x)>1.03,boost=r.boost>0?1.27:1,slow=r.slow>0?.6:1;
- let max=108*scale*throttle*boost*slow*(off?.52:1);r.speed+=(max-r.speed)*(1-Math.exp(-dt*(throttle>0?1.5:2.8)));let v=r.speed/(108*scale);
- let steer=input.paused?0:input.steer;const drift=clamp(curve(t,r.z)*220,-.6,.6)*(1-input.assist);let correction=input.assist*.7*(Math.abs(r.x)>.55?-r.x:0);r.steer=steer;
- r.x=clamp(r.x+(steer*1.25-drift*v+correction)*dt*Math.min(1,v*2),-1.48,1.48);r.z+=r.speed*dt;
+ let throttle=input.paused?0:input.throttle,scale=game.pace*t.pace,shortcut=onShortcut(t,r.z,r.x),off=Math.abs(r.x)>1.03&&!shortcut,boost=r.boost>0?1.27:1,slow=r.slow>0?.6:1;
+ let max=108*scale*throttle*boost*slow*(off?.52:1)*(shortcut?1.15:1);r.speed+=(max-r.speed)*(1-Math.exp(-dt*(throttle>0?1.5:2.8)));let v=r.speed/(108*scale);
+ let steer=input.paused?0:input.steer;const drift=clamp(curve(t,r.z)*220,-.6,.6)*(1-input.assist);let correction=input.assist*.7*(Math.abs(r.x)>.55&&!shortcut&&Math.abs(steer)<.45?-r.x:0);r.steer=steer;
+ r.x=clamp(r.x+(steer*1.25-drift*v+correction)*dt*Math.min(1,v*2),-1.48,1.48);r.z+=r.speed*dt*(shortcut?1.12:1);if(shortcut&&r.noticeTime<.3){r.notice="DOCK SHORTCUT!";r.noticeTime=.7}
  if(r.z>=0){const from=Math.max(0,Math.floor(old/t.length)),to=Math.floor(r.z/t.length);for(let lap=from;lap<=to;lap++){for(const [i,pick] of pickups(t).entries()){const at=lap*t.length+pick.z;if(old<at&&r.z>=at&&Math.min(...pick.lanes.map(x=>Math.abs(x-r.x)))<.24){let idx=lap*100+i;if(idx===r.lastPickup)continue;r.lastPickup=idx;if(pick.kind==='ramp'){r.boost=1.35;r.jump=.85;r.notice='RAMP BOOST!';r.noticeTime=1.8}else if(!r.item){r.item=['Turbo','Shield','Splash'][(i+r.botSeed+lap)%3];r.hits++;r.notice=r.item+' collected';r.noticeTime=1.8}}}}}
  if(r.z>=total){r.z=total;r.finish=game.elapsed;r.speed=0;r.notice='FINISHED!';r.noticeTime=8;if(!r.bot&&game.finishDeadline===null)game.finishDeadline=game.elapsed+70}
  }

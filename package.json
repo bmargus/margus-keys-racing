@@ -1,1 +1,1 @@
-{"name":"margus-keys-racing","version":"1.0.0","private":true,"description":"Accessible family multiplayer kart racing","scripts":{"start":"node server.js","test":"node test.js"},"engines":{"node":">=18"}}
+{"name":"margus-keys-racing","version":"1.0.0","private":true,"description":"Accessible family multiplayer kart racing","scripts":{"start":"node server.js","test":"node test.js && node test-courses.js"},"engines":{"node":">=18"}}

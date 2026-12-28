@@ -20,10 +20,10 @@ Choose Brad, Jarrett, Quinn, or enter a guest name. All players open the same UR
 - Hit diamonds for Turbo, Shield or Splash. Ramps give a short boost and jump animation. Off-road slows the kart; no elimination.
 
 ## Included courses
-Islamorada Grand Prix: Wahoo's, Theater of the Sea, Cheeca Lodge & Spa, Morada Bay, Islamorada Fish Company, Lazy Days, Bud & Mary's, Alligator Reef Lighthouse.
-Robbie's Tarpon Run: Robbie's, Hungry Tarpon, Habanos, tarpon feeding docks and reef lighthouse.
-Dolphin Dash: Dolphin Research Center, Grassy Key, Overseas Highway, dolphins.
+Islamorada Grand Prix: village streets, tight corners and resort boulevards. Wahoo's, Theater of the Sea, Cheeca Lodge & Spa, Morada Bay, Islamorada Fish Company, Lazy Days, Bud & Mary's, Alligator Reef Lighthouse.
+Robbie's Tarpon Run: narrow mangrove stretches, wooden docks, five ramps and two optional dock bypass lanes with a progress bonus. Robbie's, Hungry Tarpon, Habanos, tarpon feeding docks and reef lighthouse.
+Dolphin Dash: wide, fast, sweeping ocean bridges and animated dolphins. Dolphin Research Center, Grassy Key, Overseas Highway, dolphins.
 Offshore pontoon, tropical scenery and a stylized white shepherd roadside cameo.
 
 ## Verification and limitations
-Automated server tests cover multiple clients, permission checks, racer cap, input handling, power-ups, finishing, lobby return, reconnection and host transfer. Client logic and canvas drawing calls were checked with simulated inputs. Physical-controller and visual browser playtesting still required. This version uses a pseudo-3D perspective canvas renderer, not a full polygonal 3D engine; no branching shortcuts yet. No music or external assets are included. This is a first playable experimental build, not deployed until the repository is connected.
+Automated server tests cover multiple clients, permission checks, racer cap, input handling, power-ups, finishing, lobby return, reconnection and host transfer. Client logic and canvas drawing calls were checked with simulated inputs. Physical-controller and visual browser playtesting still required. This version uses a pseudo-3D perspective canvas renderer, not a full polygonal 3D engine; Dock bypass lanes are optional faster lanes within the course rather than separate mapped routes. No music or external assets are included. Course tests cover distinct geometry, course-specific rendering paths, dock shortcuts and simulated gamepad input.
